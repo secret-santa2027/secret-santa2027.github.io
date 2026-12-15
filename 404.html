@@ -141,6 +141,17 @@ body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
 @media (min-width:700px){.keepmenu button{font-size:15px;padding:8px 18px}}
 /* карточка сразу горизонтальная (ролики 16:9) и без анимации смены формы */
 .card{--ar:1.7778;transition:none!important}
+/* ---- окно «Видео готово» (iPhone) ---- */
+.readybg{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px)}
+.readybg[hidden]{display:none}
+.readycard{position:relative;background:linear-gradient(160deg,#1d3a75,#0d1f44);border:2px solid #f3d27a;border-radius:24px;padding:26px 22px 22px;max-width:340px;width:100%;text-align:center;color:#fff;box-shadow:0 20px 60px #000a}
+.readycard h3{margin:0 0 4px;font:700 26px Georgia,serif}
+.readycard p{margin:0 0 18px;color:#dbe7ff;font-size:15px}
+.readygo{display:block;width:100%;border:0;border-radius:999px;padding:16px 18px;font:700 18px "Segoe UI",system-ui,sans-serif;color:#3a2600;cursor:pointer;
+  background:linear-gradient(135deg,#ffe9a8,#f3c24f 50%,#e0a32b);box-shadow:0 8px 24px #0008;animation:pulse2 1.4s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.04);box-shadow:0 8px 30px #f3c24f88}}
+.readyhow{margin-top:12px;font-size:13px;color:#cfdcf7}
+.readyx{position:absolute;right:10px;top:8px;border:0;background:none;color:#fff9;font-size:22px;cursor:pointer;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -162,6 +173,7 @@ body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
   <div class="after" id="after" hidden><button class="btn gold" id="again">↻ Посмотреть ещё раз</button></div>
   <div class="note" id="note"></div>
 </main>
+<div class="readybg" id="readybg" hidden><div class="readycard"><button class="readyx" id="readyx" aria-label="Закрыть">✕</button><h3>Видео готово! 🎉</h3><p>Осталось одно касание</p><button class="readygo" id="readygo">📲 Сохранить в «Фото»</button><div class="readyhow" id="readyhow"></div></div></div>
 <footer>С ЛЮБОВЬЮ · КОМАНДА ТАЙНОГО САНТЫ</footer>
 <script>
 /* Адреса:
@@ -263,9 +275,14 @@ async function saveOpt(o){
     location.href=href;return;
   }
   if(IOS){CUR=o;btn.disabled=false;bar.style.width='100%';const canSh=!!(navigator.canShare&&navigator.canShare({files:[o.file]}));
-    txt.textContent=canSh?'Сохранить видео':'Открыть видео';sub.textContent=canSh?'Видео готово – нажми ещё раз и выбери «Сохранить видео»':'Видео готово – нажми ещё раз, оно откроется; там «Поделиться» → «Сохранить видео»';return;}
+    txt.textContent=canSh?'Сохранить видео':'Открыть видео';sub.textContent='';
+    if(canSh){try{await navigator.share({files:[o.file]});keepDone('Готово 💛','Если выбрал «Сохранить видео» – оно в «Фото»');return;}catch(e){}}
+    showReady(o,canSh);return;}
   saveBlob(o.file);keepDone('Сохранено 💛','Ищи в «Загрузках»');
 }
+function showReady(o,canSh){const bg=$('readybg');$('readygo').textContent=canSh?'📲 Сохранить в «Фото»':'▶ Открыть видео';
+  $('readyhow').textContent=canSh?'В меню выбери «Сохранить видео»':'Видео откроется – там «Поделиться» → «Сохранить видео»';bg.hidden=false;
+  $('readygo').onclick=()=>{bg.hidden=true;if(canSh)shareIOS(o);else openBlob(o);};$('readyx').onclick=()=>{bg.hidden=true;};}
 function keep(){
   const {btn}=kb();if(btn.disabled||!PLAY)return;
   if(CUR&&CUR.file&&IOS){shareIOS(CUR);return;}
