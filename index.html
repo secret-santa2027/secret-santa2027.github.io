@@ -228,6 +228,11 @@ async function keep(){
   if(btn.disabled||!HREF)return;
   if(FILEOBJ&&IOS){shareIOS();return;}
   if(FILEOBJ){saveBlob();keepDone('Сохранено 💛','Ищи в «Загрузках»');return;}
+  /* большой файл (больше 80 МБ) не держим в памяти телефона – отдаём обычным скачиванием с Яндекс Диска */
+  let big=0;try{big=+new URL(HREF).searchParams.get('fsize')||0;}catch(e){}
+  if(big>80e6){location.href=HREF;bar.style.width='0';txt.textContent='Скачивание началось';
+    sub.textContent=(IOS?'Если спросит – «Загрузить»; файл будет в «Файлах» → «Загрузки»':'Ищи в «Загрузках»')+' · '+Math.round(big/1048576)+' МБ';
+    setTimeout(()=>{txt.textContent='Сохранить на память';},6000);return;}
   btn.disabled=true;txt.textContent='Скачиваем… 0 %';sub.textContent='';
   try{
     const r=await fetch(HREF);if(!r.ok)throw new Error('http '+r.status);
