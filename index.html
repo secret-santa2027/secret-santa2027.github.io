@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1d3a">
+<title>С Новым годом! · Тайный Санта 2027</title>
+<style>
+:root{--gold:#f3d27a;--ice:#bcd3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(180deg,#071530 0%,#123067 55%,#2c5aa6 100%) fixed;color:#fff;font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  min-height:100svh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+canvas#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;width:100%;max-width:520px;padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.kicker{font-size:12px;letter-spacing:.42em;color:var(--ice);margin:4px 0 6px;text-indent:.42em}
+h1{font:italic 400 clamp(28px,8vw,40px)/1.1 Georgia,"Times New Roman",serif;margin:0;text-align:center;text-shadow:0 2px 14px #0008}
+h1 b{display:block;font-style:normal;font-weight:700;font-size:1.18em;color:#fff;margin-top:4px}
+.from{margin:10px 0 14px;color:#dbe7ff;font-size:15px;text-align:center;min-height:1.4em}
+.card{position:relative;width:100%;--ar:.5625;max-width:min(100%,calc((100svh - 250px) * var(--ar)));aspect-ratio:var(--ar);transition:aspect-ratio .3s;border-radius:22px;overflow:hidden;
+  background:#0a1836 center/cover no-repeat;box-shadow:0 18px 50px #000a,0 0 0 1px #ffffff22;border:3px solid #ffffffe0}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,#0000 30%,#0009);
+  border:0;color:#fff;font:inherit;cursor:pointer;padding:20px;text-align:center}
+.overlay[hidden]{display:none}
+.play{width:92px;height:92px;border-radius:50%;background:#ffffffee;display:grid;place-items:center;box-shadow:0 8px 30px #0008;animation:pulse 2.2s ease-in-out infinite}
+.play svg{width:40px;height:40px;margin-left:6px}
+.overlay span{font-weight:600;font-size:17px;text-shadow:0 1px 8px #000}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.spin{width:46px;height:46px;border:4px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.after[hidden]{display:none}
+.after{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:1px solid #ffffff55;background:#ffffff1f;color:#fff;border-radius:999px;padding:10px 18px;font:600 15px inherit;font-family:inherit;text-decoration:none;cursor:pointer;backdrop-filter:blur(6px)}
+.btn.gold{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
+.note{margin-top:14px;font-size:13px;color:#cfdcf7;text-align:center;max-width:380px}
+.note a{color:#fff}
+footer{position:relative;z-index:1;font-size:12px;letter-spacing:.3em;color:#2c5aa6;padding:0 0 calc(14px + env(safe-area-inset-bottom));text-indent:.3em}
+.drift{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<svg class="drift" viewBox="0 0 630 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45C120 10 210 35 315 20S520 0 630 30V90H0Z" fill="#e9f1ff" opacity=".9"/><path d="M0 70C140 45 260 65 380 52S560 40 630 52V90H0Z" fill="#fff"/></svg>
+<main>
+  <div class="kicker">ТАЙНЫЙ САНТА · 2027</div>
+  <h1 id="title">С Новым годом!</h1>
+  <div class="from" id="from"></div>
+  <div class="card" id="card">
+    <video id="v" playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+    <button class="overlay" id="ov" aria-label="Смотреть поздравление"><div class="spin" id="spin"></div><span id="ovtxt">Загружаем поздравление…</span></button>
+  </div>
+  <div class="after" id="after" hidden><button class="btn gold" id="again">↻ Посмотреть ещё раз</button></div>
+  <div class="note" id="note"></div>
+</main>
+<footer>С ЛЮБОВЬЮ · КОМАНДА ТАЙНОГО САНТЫ</footer>
+<script src="/list.js"></script>
+<script>
+/* Адреса:
+   1) /Ксения-Р – короткий: ищем в /list.js по отпечатку имени (самих имён в списке нет)
+   2) /#<код Яндекс Диска>/<имя>/<герой> – длинный, работает без списка */
+const HERO={D:'Тебя поздравляет Дед Мороз 🎅',S:'Тебя поздравляет Снегурочка ❄️',E:'Тебя поздравляет Эльф 🧝',V:'Тебя поздравляет Снежок 🌨️'};
+const $=s=>document.getElementById(s), v=$('v'), ov=$('ov');
+let id='', name='', hero='', pub='';
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
+async function finger(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('santa2027:'+norm(s)));
+  return [...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function fail(msg,soft){$('spin').hidden=true;$('ovtxt').textContent=msg;ov.style.cursor='default';ov.disabled=true;
+  if(id&&!soft)$('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}
+function fit(){if(v.videoWidth&&v.videoHeight)$('card').style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));}
+function ready(){fit();$('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
+  if(!document.querySelector('.play')){const p=document.createElement('div');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#123067"/></svg>';ov.insertBefore(p,$('ovtxt'));}}
+function greet(){
+  if(name){$('title').textContent='С Новым годом,';const b=document.createElement('b');b.textContent=name+'!';$('title').appendChild(b);document.title='С Новым годом, '+name+'! · Тайный Санта 2027';}
+  $('from').textContent=HERO[hero]||'';
+}
+async function resolve(){
+  const slug=decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,'').replace(/\.html$/,'');
+  if(slug&&slug!=='index'&&slug!=='404'){
+    name=slug.split('-')[0].trim().slice(0,30);
+    name=name.charAt(0).toUpperCase()+name.slice(1);
+    const e=(window.LIST||{})[await finger(slug)];
+    if(e){id=e.v;hero=e.h||'';}
+    return e?'ok':'wait';
+  }
+  const parts=decodeURIComponent(location.hash.slice(1)).split('/');
+  id=(parts[0]||'').replace(/[^A-Za-z0-9_-]/g,'');name=(parts[1]||'').trim().slice(0,40);hero=(parts[2]||'').toUpperCase();
+  return id?'ok':'none';
+}
+async function load(){
+  let st;
+  try{st=await resolve();}catch(e){st='none';}
+  greet();
+  if(st==='wait'){fail('Поздравление ещё в пути 🎁 Загляни чуть позже!',true);return;}
+  if(st==='none'){fail('Наведи камеру на QR-код с подарка – там тебя ждёт поздравление',true);return;}
+  pub='https://disk.yandex.ru/i/'+id;
+  const api='https://cloud-api.yandex.net/v1/disk/public/resources';
+  try{
+    fetch(api+'?public_key='+encodeURIComponent(pub)+'&fields=preview&preview_size=XL',{referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null)
+      .then(j=>{if(j&&j.preview&&!v.currentTime)$('card').style.backgroundImage='url("'+j.preview+'")';}).catch(()=>{});
+    const r=await fetch(api+'/download?public_key='+encodeURIComponent(pub),{referrerPolicy:'no-referrer'});
+    if(!r.ok)throw new Error('api '+r.status);
+    const j=await r.json(); if(!j.href)throw new Error('no href');
+    v.src=j.href;
+    v.addEventListener('loadedmetadata',ready,{once:true});
+    setTimeout(()=>{if(v.readyState<1)ready();},6000);
+  }catch(e){fail('Видео сейчас не открывается');}
+}
+v.addEventListener('error',()=>{if(v.getAttribute('src'))fail('Видео сейчас не открывается');});
+ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
+v.addEventListener('ended',()=>{$('after').hidden=false;});
+$('again').onclick=()=>{v.currentTime=0;v.play();$('after').hidden=true;};
+window.addEventListener('hashchange',()=>location.reload());
+load();
+
+/* снег */
+(()=>{const c=$('snow'),x=c.getContext('2d');let W,H,F=[];const dpr=Math.min(devicePixelRatio||1,2);
+  const size=()=>{W=c.width=innerWidth*dpr;H=c.height=innerHeight*dpr;const n=Math.round(innerWidth*innerHeight/9000);
+    F=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(0.8+Math.random()*2.6)*dpr,s:(0.3+Math.random()*0.9)*dpr,w:Math.random()*6.28,o:0.35+Math.random()*0.55}));};
+  size();addEventListener('resize',size);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function tick(){x.clearRect(0,0,W,H);for(const f of F){if(!reduce){f.y+=f.s;f.w+=0.01;f.x+=Math.sin(f.w)*0.4*dpr;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}}
+    x.globalAlpha=f.o;x.fillStyle='#fff';x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill();}
+    if(!reduce)requestAnimationFrame(tick);})();
+})();
+</script>
+</body>
+</html>
