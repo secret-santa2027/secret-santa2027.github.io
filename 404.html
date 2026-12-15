@@ -163,7 +163,6 @@ body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
   <div class="note" id="note"></div>
 </main>
 <footer>С ЛЮБОВЬЮ · КОМАНДА ТАЙНОГО САНТЫ</footer>
-<script src="/list.js"></script>
 <script>
 /* Адреса:
    1) /Ксения-Р – короткий: ищем в /list.js по отпечатку имени (самих имён в списке нет)
@@ -233,20 +232,22 @@ function keepDone(t,s){const {btn,txt,sub,bar}=kb();txt.textContent=t;sub.textCo
   setTimeout(()=>{txt.textContent='Сохранить ещё раз';bar.style.width='0';},5000);}
 function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+function openBlob(o){const u=URL.createObjectURL(o.file);const w=window.open(u,'_blank');if(!w)location.href=u;
+  keepDone('Видео открыто','Нажми «Поделиться» → «Сохранить видео». Не получается – открой эту страницу в Safari');}
 async function shareIOS(o){
   const {sub}=kb();
   if(navigator.canShare&&navigator.canShare({files:[o.file]})){
     try{await navigator.share({files:[o.file]});keepDone('Готово 💛','Если выбрал «Сохранить видео» – оно в «Фото»');}
     catch(e){if(e&&e.name==='AbortError'){sub.textContent='Нажми ещё раз и выбери «Сохранить видео»';}
-      else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}}
-  }else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}
+      else{openBlob(o);}}
+  }else{openBlob(o);}
 }
 async function saveOpt(o){
   const {btn,txt,sub,bar}=kb();if(btn.disabled)return;
   if(o.file){if(IOS){CUR=o;shareIOS(o);}else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в «Загрузках»');}return;}
   btn.disabled=true;txt.textContent='Готовим файл…';sub.textContent='';
   let href;try{href=await hrefOf(o.r);}catch(e){btn.disabled=false;txt.textContent='Сохранить на память';sub.textContent='Не получилось – попробуй ещё раз';return;}
-  if(o.r.size>80e6){btn.disabled=false;location.href=href;bar.style.width='0';txt.textContent='Скачивание началось';
+  if(o.r.size>80e6&&!IOS){btn.disabled=false;location.href=href;bar.style.width='0';txt.textContent='Скачивание началось';
     sub.textContent=(IOS?'Если спросит – «Загрузить»; файл будет в «Файлах» → «Загрузки»':'Ищи в «Загрузках»')+' · '+(o.t?o.t+' · ':'')+MB(o.r.size);
     setTimeout(()=>{txt.textContent='Сохранить на память';},6000);return;}
   txt.textContent='Скачиваем… 0 %';
@@ -261,7 +262,8 @@ async function saveOpt(o){
     sub.textContent=IOS?'Если появится вопрос – нажми «Загрузить»; файл будет в «Файлах»':'Если не скачалось – нажми ещё раз';
     location.href=href;return;
   }
-  if(IOS){CUR=o;btn.disabled=false;bar.style.width='100%';txt.textContent='Сохранить видео';sub.textContent='Видео готово – нажми ещё раз, чтобы сохранить';return;}
+  if(IOS){CUR=o;btn.disabled=false;bar.style.width='100%';const canSh=!!(navigator.canShare&&navigator.canShare({files:[o.file]}));
+    txt.textContent=canSh?'Сохранить видео':'Открыть видео';sub.textContent=canSh?'Видео готово – нажми ещё раз и выбери «Сохранить видео»':'Видео готово – нажми ещё раз, оно откроется; там «Поделиться» → «Сохранить видео»';return;}
   saveBlob(o.file);keepDone('Сохранено 💛','Ищи в «Загрузках»');
 }
 function keep(){
@@ -270,7 +272,8 @@ function keep(){
   if(OPTS.length>1){const m=$('keepmenu');m.hidden=!m.hidden;return;}
   saveOpt(OPTS[0]);
 }
-function ready(){fit();if(PLAY){$('keep').hidden=false;
+const INAPP=IOS&&(/YaBrowser|YaApp|CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Telegram|VKClient|Line\//.test(navigator.userAgent)||!/Safari\//.test(navigator.userAgent));
+function ready(){fit();if(PLAY){$('keep').hidden=false;if(INAPP&&!$('keepsub').textContent)$('keepsub').textContent='Чтобы сохранить видео в «Фото», лучше открыть эту страницу в Safari';
     $('keepmenu').innerHTML=OPTS.length>1?OPTS.map((o,i)=>'<button data-i="'+i+'">'+o.t+'<small>'+MB(o.r.size)+'</small></button>').join(''):'';
     OPTS.forEach(o=>hrefOf(o.r).then(()=>{if(OPTS.length>1)$('keepmenu').querySelectorAll('button')[OPTS.indexOf(o)].querySelector('small').textContent=MB(o.r.size);}).catch(()=>{}));}
   $('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
@@ -285,7 +288,9 @@ function useEntry(e){
   else if(e.v){PLAY={pk:'https://disk.yandex.ru/i/'+e.v};OPTS=[{t:'',r:PLAY}];pub=PLAY.pk;}
   hero=e.h||hero;
 }
+function loadList(){return new Promise(res=>{const el=document.createElement('script');el.src='/list.js?v='+Date.now();el.onload=el.onerror=()=>res();document.head.appendChild(el);setTimeout(res,8000);});}
 async function resolve(){
+  await loadList();
   const slug=decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,'').replace(/\.html$/,'');
   if(slug&&slug!=='index'&&slug!=='404'){
     name=slug.split('-')[0].trim().slice(0,30);
