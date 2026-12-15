@@ -39,10 +39,59 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .note a{color:#fff}
 footer{position:relative;z-index:1;font-size:12px;letter-spacing:.3em;color:#2c5aa6;padding:0 0 calc(14px + env(safe-area-inset-bottom));text-indent:.3em}
 .drift{position:fixed;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none}
+/* ---- фоны: один выбирается случайно при каждом входе ---- */
+body{--d1:#e9f1ff;--d2:#fff;--foot:#2c5aa6;--rim:#ffffffe0;--snow:#fff}
+.drift path:first-child{fill:var(--d1)} .drift path:last-child{fill:var(--d2)}
+footer{color:var(--foot)!important}
+.card{border-color:var(--rim)!important}
+.deco{position:fixed;inset:0;pointer-events:none;z-index:0;display:none}
+/* 1. Снежная ночь – базовый синий (как было) */
+body.t-night{}
+/* 2. Северное сияние */
+body.t-aurora{background:
+  radial-gradient(120% 60% at 20% 18%,#1ee3a455 0%,#0000 55%),
+  radial-gradient(90% 50% at 85% 10%,#8a5cff55 0%,#0000 60%),
+  radial-gradient(70% 40% at 50% 35%,#29c7ff33 0%,#0000 70%),
+  linear-gradient(180deg,#020a1a 0%,#06223a 55%,#0c3b55 100%) fixed;
+  --d1:#d9f4ff;--d2:#f4fbff;--foot:#0c3b55}
+body.t-aurora .aurora{display:block;background:
+  linear-gradient(115deg,#0000 30%,#3dffb522 42%,#0000 52%),
+  linear-gradient(100deg,#0000 45%,#b07cff22 58%,#0000 68%);
+  animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translateX(-8%) skewY(-3deg);opacity:.7}}
+/* 3. Красный бархат */
+body.t-velvet{background:radial-gradient(90% 70% at 50% 30%,#c62a36 0%,#7a0f1a 60%,#3f050b 100%) fixed;
+  --d1:#f6e3c6;--d2:#fff8ec;--foot:#7a0f1a;--rim:#f3d27a;--snow:#ffe7a8}
+body.t-velvet .kicker{color:#ffe2a0!important}
+body.t-velvet .from{color:#ffe9d6!important}
+/* 4. Еловый лес */
+body.t-forest{background:linear-gradient(180deg,#04140d 0%,#0b3322 50%,#165237 100%) fixed;
+  --d1:#e7f5ec;--d2:#fff;--foot:#165237;--rim:#e8f6ee}
+body.t-forest .trees{display:block}
+body.t-forest .kicker{color:#bfe8cf!important}
+/* 5. Золотая ночь */
+body.t-gold{background:radial-gradient(80% 50% at 50% 0%,#2e3a8a 0%,#0c1230 70%) fixed;
+  --d1:#efe2bf;--d2:#fff9ea;--foot:#3a3216;--rim:#e2b448;--snow:#f3d27a}
+body.t-gold h1{color:#f6dc8a}
+body.t-gold .kicker{color:#e9cf86!important}
+body.t-gold .confetti{display:block}
+/* 6. Гирлянда */
+body.t-lights{background:linear-gradient(180deg,#14061f 0%,#2a0c3a 55%,#43175a 100%) fixed;
+  --d1:#efe4ff;--d2:#fff;--foot:#43175a;--rim:#ffd6f4;--snow:#fff}
+body.t-lights .garland{display:block}
+body.t-lights .kicker{color:#f1c8ff!important}
+.garland .bulb{position:absolute;width:14px;height:20px;border-radius:50% 50% 45% 45%;top:0;animation:blink 2.4s ease-in-out infinite}
+.garland .bulb:before{content:"";position:absolute;left:4px;top:-5px;width:6px;height:6px;border-radius:2px;background:#5a4a2a}
+@keyframes blink{50%{opacity:.35;filter:none}}
+@media (prefers-reduced-motion: reduce){.aurora,.garland .bulb{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
+<div class="deco aurora" aria-hidden="true"></div>
+<div class="deco confetti" aria-hidden="true"></div>
+<div class="deco garland" aria-hidden="true"><svg viewBox="0 0 400 60" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:60px"><path d="M-10 6Q50 46 100 14T200 14T300 14T410 10" fill="none" stroke="#3b2a12" stroke-width="2"/></svg></div>
+<svg class="deco trees" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true" style="top:auto;bottom:40px;height:120px;width:100%"><g fill="#0a2a1b"><path d="M20 120L45 40L70 120Z"/><path d="M60 120L95 20L130 120Z"/><path d="M120 120L140 60L160 120Z"/><path d="M240 120L270 30L300 120Z"/><path d="M290 120L315 55L340 120Z"/><path d="M330 120L365 15L400 120Z"/></g></svg>
 <svg class="drift" viewBox="0 0 630 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45C120 10 210 35 315 20S520 0 630 30V90H0Z" fill="#e9f1ff" opacity=".9"/><path d="M0 70C140 45 260 65 380 52S560 40 630 52V90H0Z" fill="#fff"/></svg>
 <main>
   <div class="kicker">ТАЙНЫЙ САНТА · 2027</div>
@@ -63,6 +112,38 @@ footer{position:relative;z-index:1;font-size:12px;letter-spacing:.3em;color:#2c5
    2) /#<код Яндекс Диска>/<имя>/<герой> – длинный, работает без списка */
 const HERO={D:'Тебя поздравляет Дед Мороз 🎅',S:'Тебя поздравляет Снегурочка ❄️',E:'Тебя поздравляет Эльф 🧝',V:'Тебя поздравляет Снежок 🌨️'};
 const $=s=>document.getElementById(s), v=$('v'), ov=$('ov');
+/* фон: случайный при каждом входе, не повторяет прошлый; ?t=gold – посмотреть конкретный */
+const THEMES=['night','aurora','velvet','forest','gold','lights'];
+(()=>{let t=new URLSearchParams(location.search).get('t'), last='';
+  try{last=localStorage.getItem('santa2027-theme')||'';}catch(e){}
+  if(!THEMES.includes(t)){const pool=THEMES.filter(x=>x!==last);t=pool[Math.floor(Math.random()*pool.length)];}
+  try{localStorage.setItem('santa2027-theme',t);}catch(e){}
+  document.body.classList.add('t-'+t);
+  const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content={night:'#071530',aurora:'#020a1a',velvet:'#7a0f1a',forest:'#04140d',gold:'#0c1230',lights:'#14061f'}[t];
+  if(t==='lights'){const g=document.querySelector('.garland'),cols=['#ff4d6d','#ffd23f','#3ddc97','#4cc9f0','#c77dff'];
+    for(let i=0;i<14;i++){const b=document.createElement('i');b.className='bulb';const x=i/13;
+      b.style.left=(x*100)+'%';b.style.top=(8+Math.abs(Math.sin(x*Math.PI*4))*26)+'px';const c=cols[i%cols.length];
+      b.style.background=c;b.style.boxShadow='0 0 14px 4px '+c+'aa';b.style.animationDelay=(i%5*0.45)+'s';g.appendChild(b);}}
+  if(t==='gold'){const g=document.querySelector('.confetti');let h='';
+    for(let i=0;i<40;i++){const x=Math.random()*100,y=Math.random()*85,r=Math.random()*180,w=4+Math.random()*7;
+      h+='<i style="position:absolute;left:'+x+'%;top:'+y+'%;width:'+w+'px;height:3px;border-radius:2px;background:'+(Math.random()<.5?'#e2b448':'#f6e3a7')+';opacity:.75;transform:rotate('+r+'deg)"></i>';}
+    g.innerHTML=h;}
+})();
+/* на весь экран по нажатию «Смотреть»; горизонтальное видео – повернуть экран, где это разрешено */
+function goFull(){
+  try{
+    const lock=()=>{if(v.videoWidth>v.videoHeight&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});};
+    if(v.requestFullscreen)v.requestFullscreen({navigationUI:'hide'}).then(lock).catch(()=>{});
+    else if(v.webkitRequestFullscreen){v.webkitRequestFullscreen();lock();}
+    else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+  }catch(e){}
+}
+function leaveFull(){
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+    else if(v.webkitDisplayingFullscreen&&v.webkitExitFullscreen)v.webkitExitFullscreen();}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock();}catch(e){}});
 let id='', name='', hero='', pub='';
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
 async function finger(s){
@@ -111,20 +192,21 @@ async function load(){
   }catch(e){fail('Видео сейчас не открывается');}
 }
 v.addEventListener('error',()=>{if(v.getAttribute('src'))fail('Видео сейчас не открывается');});
-ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
-v.addEventListener('ended',()=>{$('after').hidden=false;});
-$('again').onclick=()=>{v.currentTime=0;v.play();$('after').hidden=true;};
+ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;goFull();v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
+v.addEventListener('ended',()=>{leaveFull();$('after').hidden=false;});
+$('again').onclick=()=>{v.currentTime=0;goFull();v.play();$('after').hidden=true;};
 window.addEventListener('hashchange',()=>location.reload());
 load();
 
 /* снег */
+const SNOW=(getComputedStyle(document.body).getPropertyValue('--snow')||'#fff').trim()||'#fff';
 (()=>{const c=$('snow'),x=c.getContext('2d');let W,H,F=[];const dpr=Math.min(devicePixelRatio||1,2);
   const size=()=>{W=c.width=innerWidth*dpr;H=c.height=innerHeight*dpr;const n=Math.round(innerWidth*innerHeight/9000);
     F=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(0.8+Math.random()*2.6)*dpr,s:(0.3+Math.random()*0.9)*dpr,w:Math.random()*6.28,o:0.35+Math.random()*0.55}));};
   size();addEventListener('resize',size);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function tick(){x.clearRect(0,0,W,H);for(const f of F){if(!reduce){f.y+=f.s;f.w+=0.01;f.x+=Math.sin(f.w)*0.4*dpr;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}}
-    x.globalAlpha=f.o;x.fillStyle='#fff';x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill();}
+    x.globalAlpha=f.o;x.fillStyle=SNOW;x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill();}
     if(!reduce)requestAnimationFrame(tick);})();
 })();
 </script>
