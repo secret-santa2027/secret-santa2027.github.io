@@ -84,6 +84,18 @@ body.t-lights .kicker{color:#f1c8ff!important}
 .garland .bulb:before{content:"";position:absolute;left:4px;top:-5px;width:6px;height:6px;border-radius:2px;background:#5a4a2a}
 @keyframes blink{50%{opacity:.35;filter:none}}
 @media (prefers-reduced-motion: reduce){.aurora,.garland .bulb{animation:none}}
+/* ---- кнопка «Сохранить на память» ---- */
+.keep{position:relative;overflow:hidden;margin-top:16px;border:0;border-radius:999px;padding:13px 26px 13px 22px;cursor:pointer;
+  font:700 16px "Segoe UI",system-ui,sans-serif;color:#3a2600;letter-spacing:.01em;display:inline-flex;align-items:center;gap:10px;
+  background:linear-gradient(135deg,#ffe9a8 0%,#f3c24f 45%,#e0a32b 100%);box-shadow:0 8px 24px #0006,inset 0 1px 0 #fff8;-webkit-tap-highlight-color:transparent}
+.keep[hidden]{display:none}
+.keep:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,#fff0,#fffa,#fff0);transform:skewX(-20deg);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.keep .ico{font-size:20px;line-height:1}
+.keep small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:1px}
+.keep:disabled{cursor:default;filter:saturate(.7)}
+.keep .bar{position:absolute;left:0;bottom:0;height:3px;background:#7a4a00;width:0;transition:width .2s}
+@media (prefers-reduced-motion: reduce){.keep:after{animation:none}}
 </style>
 </head>
 <body>
@@ -98,9 +110,10 @@ body.t-lights .kicker{color:#f1c8ff!important}
   <h1 id="title">С Новым годом!</h1>
   <div class="from" id="from"></div>
   <div class="card" id="card">
-    <video id="v" playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+    <video id="v" playsinline preload="metadata" controlslist="noplaybackrate" disablepictureinpicture></video>
     <button class="overlay" id="ov" aria-label="Смотреть поздравление"><div class="spin" id="spin"></div><span id="ovtxt">Загружаем поздравление…</span></button>
   </div>
+  <button class="keep" id="keep" hidden><span class="ico">🎁</span><span><span id="keeptxt">Сохранить на память</span><small id="keepsub">видео останется у тебя в телефоне</small></span><i class="bar" id="keepbar"></i></button>
   <div class="after" id="after" hidden><button class="btn gold" id="again">↻ Посмотреть ещё раз</button></div>
   <div class="note" id="note"></div>
 </main>
@@ -153,7 +166,34 @@ async function finger(s){
 function fail(msg,soft){$('spin').hidden=true;$('ovtxt').textContent=msg;ov.style.cursor='default';ov.disabled=true;
   if(id&&!soft)$('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}
 function fit(){if(v.videoWidth&&v.videoHeight)$('card').style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));}
-function ready(){fit();$('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
+let HREF='';
+/* «Сохранить на память»: забираем файл целиком (Яндекс разрешает) и сохраняем с понятным именем;
+   на iPhone – через «Поделиться», там есть «Сохранить видео» в Фото */
+async function keep(){
+  const btn=$('keep'),txt=$('keeptxt'),sub=$('keepsub'),bar=$('keepbar');
+  if(btn.disabled||!HREF)return;
+  const file='Поздравление Тайного Санты'+(name?' – '+name:'')+'.mp4';
+  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  btn.disabled=true;txt.textContent='Сохраняем…';sub.textContent='это займёт несколько секунд';
+  try{
+    const r=await fetch(HREF);if(!r.ok)throw new Error('http '+r.status);
+    const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      if(total){bar.style.width=Math.round(got/total*100)+'%';sub.textContent=Math.round(got/total*100)+' %';}}
+    const blob=new Blob(parts,{type:'video/mp4'});
+    if(iOS&&navigator.canShare){const f=new File([blob],file,{type:'video/mp4'});
+      if(navigator.canShare({files:[f]})){txt.textContent='Почти готово';sub.textContent='выбери «Сохранить видео»';
+        try{await navigator.share({files:[f],title:file});}catch(e){} done();return;}}
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),60000);
+    done();
+  }catch(e){ /* запасной путь – обычное скачивание по ссылке Яндекса */
+    location.href=HREF;txt.textContent='Сохранить на память';sub.textContent='если не скачалось – нажми ещё раз';btn.disabled=false;bar.style.width='0';
+  }
+  function done(){txt.textContent='Сохранено 💛';sub.textContent='ищи в загрузках или в галерее';bar.style.width='100%';
+    setTimeout(()=>{btn.disabled=false;txt.textContent='Сохранить ещё раз';sub.textContent='видео останется у тебя в телефоне';bar.style.width='0';},4000);}
+}
+function ready(){fit();if(HREF)$('keep').hidden=false;$('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
   if(!document.querySelector('.play')){const p=document.createElement('div');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#123067"/></svg>';ov.insertBefore(p,$('ovtxt'));}}
 function greet(){
   if(name){$('title').textContent='С Новым годом,';const b=document.createElement('b');b.textContent=name+'!';$('title').appendChild(b);document.title='С Новым годом, '+name+'! · Тайный Санта 2027';}
@@ -186,7 +226,7 @@ async function load(){
     const r=await fetch(api+'/download?public_key='+encodeURIComponent(pub),{referrerPolicy:'no-referrer'});
     if(!r.ok)throw new Error('api '+r.status);
     const j=await r.json(); if(!j.href)throw new Error('no href');
-    v.src=j.href;
+    HREF=j.href;v.src=j.href;
     v.addEventListener('loadedmetadata',ready,{once:true});
     setTimeout(()=>{if(v.readyState<1)ready();},6000);
   }catch(e){fail('Видео сейчас не открывается');}
@@ -195,6 +235,7 @@ v.addEventListener('error',()=>{if(v.getAttribute('src'))fail('Видео сей
 ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;goFull();v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
 v.addEventListener('ended',()=>{leaveFull();$('after').hidden=false;});
 $('again').onclick=()=>{v.currentTime=0;goFull();v.play();$('after').hidden=true;};
+$('keep').addEventListener('click',keep);
 window.addEventListener('hashchange',()=>location.reload());
 load();
 
