@@ -134,6 +134,11 @@ body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
 @media (max-height:500px) and (orientation:landscape){body.t-lights main{padding-top:calc(40px + env(safe-area-inset-top))}}
 @media (min-width:900px) and (orientation:landscape){body.t-lights .card{max-width:min(100%,calc((100svh - 420px) * var(--ar)))}}
 @media (max-height:500px) and (orientation:landscape){body.t-lights .card{max-width:min(100%,calc((100svh - 165px) * var(--ar)))}}
+.keepmenu{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.keepmenu[hidden]{display:none}
+.keepmenu button{border:1px solid #ffffff70;background:#ffffff22;color:#fff;border-radius:999px;padding:6px 14px;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+.keepmenu button small{opacity:.75;font-weight:400;margin-left:6px}
+@media (min-width:700px){.keepmenu button{font-size:15px;padding:8px 18px}}
 </style>
 </head>
 <body>
@@ -151,7 +156,7 @@ body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
     <video id="v" playsinline preload="metadata" controlslist="noplaybackrate" disablepictureinpicture></video>
     <button class="overlay" id="ov" aria-label="Смотреть поздравление"><div class="spin" id="spin"></div><span id="ovtxt">Загружаем поздравление…</span></button>
   </div>
-  <button class="keep" id="keep" hidden><span class="ico">🎁</span><span id="keeptxt">Сохранить на память</span><i class="bar" id="keepbar"></i></button><div class="keephint" id="keepsub"></div>
+  <button class="keep" id="keep" hidden><span class="ico">🎁</span><span id="keeptxt">Сохранить на память</span><i class="bar" id="keepbar"></i></button><div class="keepmenu" id="keepmenu" hidden></div><div class="keephint" id="keepsub"></div>
   <div class="after" id="after" hidden><button class="btn gold" id="again">↻ Посмотреть ещё раз</button></div>
   <div class="note" id="note"></div>
 </main>
@@ -195,64 +200,88 @@ function leaveFull(){
     else if(v.webkitDisplayingFullscreen&&v.webkitExitFullscreen)v.webkitExitFullscreen();}catch(e){}
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock();}catch(e){}});
-let id='', name='', hero='', pub='';
+let name='', hero='', pub='', PLAY=null, OPTS=[], CUR=null;
+const API='https://cloud-api.yandex.net/v1/disk/public/resources';
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
 async function finger(s){
   const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('santa2027:'+norm(s)));
   return [...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('');
 }
+/* источник видео: {pk: публичная ссылка (файл или папка), path: путь в папке, size} */
+const qs=r=>'public_key='+encodeURIComponent(r.pk)+(r.path?'&path='+encodeURIComponent(r.path):'');
+async function hrefOf(r){
+  if(r.href)return r.href;
+  const x=await fetch(API+'/download?'+qs(r),{referrerPolicy:'no-referrer'});if(!x.ok)throw new Error('api '+x.status);
+  const j=await x.json();if(!j.href)throw new Error('no href');r.href=j.href;
+  if(!r.size){try{r.size=+new URL(j.href).searchParams.get('fsize')||0;}catch(e){}}
+  return r.href;
+}
+/* смотреть: телефоны и планшеты – Full HD, компьютеры с большим экраном – 4K; ?q=4k / ?q=1080 – принудительно */
+const BIGSCREEN=(()=>{const q=new URLSearchParams(location.search).get('q');if(q==='4k')return true;if(q==='1080')return false;
+  return !matchMedia('(pointer:coarse)').matches&&Math.max(screen.width,screen.height)>=1280;})();
 function fail(msg,soft){$('spin').hidden=true;$('ovtxt').textContent=msg;ov.style.cursor='default';ov.disabled=true;
-  if(id&&!soft)$('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}
+  if(PLAY&&!soft)$('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}
 function fit(){if(v.videoWidth&&v.videoHeight)$('card').style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));}
-let HREF='';
-/* «Сохранить на память»: забираем файл целиком (Яндекс разрешает) и сохраняем с понятным именем;
-   на iPhone – через «Поделиться», там есть «Сохранить видео» в Фото */
-let FILEOBJ=null;
+const MB=b=>b?Math.round(b/1048576)+' МБ':'';
+/* «Сохранить на память»: маленький файл забираем целиком и сохраняем с понятным именем
+   (на iPhone – вторым касанием через «Поделиться» → «Сохранить видео»); большой (больше 80 МБ) – обычным скачиванием */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const kb=()=>({btn:$('keep'),txt:$('keeptxt'),sub:$('keepsub'),bar:$('keepbar')});
-function keepDone(t,s){const {btn,txt,sub,bar}=kb();txt.textContent=t;sub.textContent=s;bar.style.width='100%';btn.disabled=false;
+function keepDone(t,s){const {btn,txt,sub,bar}=kb();txt.textContent=t;sub.textContent=s;bar.style.width='100%';btn.disabled=false;CUR=null;
   setTimeout(()=>{txt.textContent='Сохранить ещё раз';bar.style.width='0';},5000);}
-function saveBlob(){const u=URL.createObjectURL(FILEOBJ),a=document.createElement('a');a.href=u;a.download=FILEOBJ.name;
+function saveBlob(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-/* iPhone: «Поделиться» открывается только сразу после касания, поэтому сюда приходим вторым касанием */
-async function shareIOS(){
+async function shareIOS(o){
   const {sub}=kb();
-  if(navigator.canShare&&navigator.canShare({files:[FILEOBJ]})){
-    try{await navigator.share({files:[FILEOBJ]});keepDone('Готово 💛','Если выбрал «Сохранить видео» – оно в «Фото»');}
+  if(navigator.canShare&&navigator.canShare({files:[o.file]})){
+    try{await navigator.share({files:[o.file]});keepDone('Готово 💛','Если выбрал «Сохранить видео» – оно в «Фото»');}
     catch(e){if(e&&e.name==='AbortError'){sub.textContent='Нажми ещё раз и выбери «Сохранить видео»';}
-      else{saveBlob();keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}}
-  }else{saveBlob();keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}
+      else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}}
+  }else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}
 }
-async function keep(){
-  const {btn,txt,sub,bar}=kb();
-  if(btn.disabled||!HREF)return;
-  if(FILEOBJ&&IOS){shareIOS();return;}
-  if(FILEOBJ){saveBlob();keepDone('Сохранено 💛','Ищи в «Загрузках»');return;}
-  /* большой файл (больше 80 МБ) не держим в памяти телефона – отдаём обычным скачиванием с Яндекс Диска */
-  let big=0;try{big=+new URL(HREF).searchParams.get('fsize')||0;}catch(e){}
-  if(big>80e6){location.href=HREF;bar.style.width='0';txt.textContent='Скачивание началось';
-    sub.textContent=(IOS?'Если спросит – «Загрузить»; файл будет в «Файлах» → «Загрузки»':'Ищи в «Загрузках»')+' · '+Math.round(big/1048576)+' МБ';
+async function saveOpt(o){
+  const {btn,txt,sub,bar}=kb();if(btn.disabled)return;
+  if(o.file){if(IOS){CUR=o;shareIOS(o);}else{saveBlob(o.file);keepDone('Сохранено 💛','Ищи в «Загрузках»');}return;}
+  btn.disabled=true;txt.textContent='Готовим файл…';sub.textContent='';
+  let href;try{href=await hrefOf(o.r);}catch(e){btn.disabled=false;txt.textContent='Сохранить на память';sub.textContent='Не получилось – попробуй ещё раз';return;}
+  if(o.r.size>80e6){btn.disabled=false;location.href=href;bar.style.width='0';txt.textContent='Скачивание началось';
+    sub.textContent=(IOS?'Если спросит – «Загрузить»; файл будет в «Файлах» → «Загрузки»':'Ищи в «Загрузках»')+' · '+(o.t?o.t+' · ':'')+MB(o.r.size);
     setTimeout(()=>{txt.textContent='Сохранить на память';},6000);return;}
-  btn.disabled=true;txt.textContent='Скачиваем… 0 %';sub.textContent='';
+  txt.textContent='Скачиваем… 0 %';
   try{
-    const r=await fetch(HREF);if(!r.ok)throw new Error('http '+r.status);
+    const r=await fetch(href);if(!r.ok)throw new Error('http '+r.status);
     const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
       if(total){const pc=Math.round(got/total*100);bar.style.width=pc+'%';txt.textContent='Скачиваем… '+pc+' %';}}
-    FILEOBJ=new File(parts,'Поздравление Тайного Санты'+(name?' – '+name:'')+'.mp4',{type:'video/mp4'});
-  }catch(e){ /* запасной путь – обычное скачивание файла с Яндекс Диска */
+    o.file=new File(parts,'Поздравление Тайного Санты'+(name?' – '+name:'')+(OPTS.length>1&&o.t?' ('+o.t+')':'')+'.mp4',{type:'video/mp4'});
+  }catch(e){
     btn.disabled=false;bar.style.width='0';txt.textContent='Сохранить на память';
     sub.textContent=IOS?'Если появится вопрос – нажми «Загрузить»; файл будет в «Файлах»':'Если не скачалось – нажми ещё раз';
-    location.href=HREF;return;
+    location.href=href;return;
   }
-  if(IOS){btn.disabled=false;bar.style.width='100%';txt.textContent='Сохранить видео';sub.textContent='Видео готово – нажми ещё раз, чтобы сохранить';return;}
-  saveBlob();keepDone('Сохранено 💛','Ищи в «Загрузках»');
+  if(IOS){CUR=o;btn.disabled=false;bar.style.width='100%';txt.textContent='Сохранить видео';sub.textContent='Видео готово – нажми ещё раз, чтобы сохранить';return;}
+  saveBlob(o.file);keepDone('Сохранено 💛','Ищи в «Загрузках»');
 }
-function ready(){fit();if(HREF)$('keep').hidden=false;$('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
+function keep(){
+  const {btn}=kb();if(btn.disabled||!PLAY)return;
+  if(CUR&&CUR.file&&IOS){shareIOS(CUR);return;}
+  if(OPTS.length>1){const m=$('keepmenu');m.hidden=!m.hidden;return;}
+  saveOpt(OPTS[0]);
+}
+function ready(){fit();if(PLAY){$('keep').hidden=false;
+    $('keepmenu').innerHTML=OPTS.length>1?OPTS.map((o,i)=>'<button data-i="'+i+'">'+o.t+'<small>'+MB(o.r.size)+'</small></button>').join(''):'';
+    OPTS.forEach(o=>hrefOf(o.r).then(()=>{if(OPTS.length>1)$('keepmenu').querySelectorAll('button')[OPTS.indexOf(o)].querySelector('small').textContent=MB(o.r.size);}).catch(()=>{}));}
+  $('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
   if(!document.querySelector('.play')){const p=document.createElement('div');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#123067"/></svg>';ov.insertBefore(p,$('ovtxt'));}}
 function greet(){
   if(name){$('title').textContent='С Новым годом,';const b=document.createElement('b');b.textContent=name+'!';$('title').appendChild(b);document.title='С Новым годом, '+name+'! · Тайный Санта 2027';}
   $('from').textContent=HERO[hero]||'';
+}
+function useEntry(e){
+  if(e.s||e.d){const F=window.FOLDERS||[],mk=a=>a?{pk:F[a[0]],path:a[1],size:a[2]||0}:null,s=mk(e.s),d=mk(e.d);
+    PLAY=BIGSCREEN?(d||s):(s||d);OPTS=[s&&{t:'Full HD',r:s},d&&{t:'4K',r:d}].filter(Boolean);pub=PLAY.pk;}
+  else if(e.v){PLAY={pk:'https://disk.yandex.ru/i/'+e.v};OPTS=[{t:'',r:PLAY}];pub=PLAY.pk;}
+  hero=e.h||hero;
 }
 async function resolve(){
   const slug=decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,'').replace(/\.html$/,'');
@@ -260,11 +289,12 @@ async function resolve(){
     name=slug.split('-')[0].trim().slice(0,30);
     name=name.charAt(0).toUpperCase()+name.slice(1);
     const e=(window.LIST||{})[await finger(slug)];
-    if(e){id=e.v;hero=e.h||'';}
+    if(e)useEntry(e);
     return e?'ok':'wait';
   }
-  const parts=decodeURIComponent(location.hash.slice(1)).split('/');
-  id=(parts[0]||'').replace(/[^A-Za-z0-9_-]/g,'');name=(parts[1]||'').trim().slice(0,40);hero=(parts[2]||'').toUpperCase();
+  const parts=decodeURIComponent(location.hash.slice(1)).split('/'),id=(parts[0]||'').replace(/[^A-Za-z0-9_-]/g,'');
+  name=(parts[1]||'').trim().slice(0,40);hero=(parts[2]||'').toUpperCase();
+  if(id)useEntry({v:id,h:hero});
   return id?'ok':'none';
 }
 async function load(){
@@ -273,15 +303,10 @@ async function load(){
   greet();
   if(st==='wait'){fail('Поздравление ещё в пути 🎁 Загляни чуть позже!',true);return;}
   if(st==='none'){fail('Наведи камеру на QR-код с подарка – там тебя ждёт поздравление',true);return;}
-  pub='https://disk.yandex.ru/i/'+id;
-  const api='https://cloud-api.yandex.net/v1/disk/public/resources';
   try{
-    fetch(api+'?public_key='+encodeURIComponent(pub)+'&fields=preview&preview_size=XL',{referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null)
-      .then(j=>{if(j&&j.preview&&!v.currentTime)$('card').style.backgroundImage='url("'+j.preview+'")';}).catch(()=>{});
-    const r=await fetch(api+'/download?public_key='+encodeURIComponent(pub),{referrerPolicy:'no-referrer'});
-    if(!r.ok)throw new Error('api '+r.status);
-    const j=await r.json(); if(!j.href)throw new Error('no href');
-    HREF=j.href;v.src=j.href;
+    fetch(API+'?'+qs(PLAY)+'&fields=preview&preview_size=XL',{referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null)
+      .then(j=>{if(j&&j.preview&&!v.currentTime){$('card').style.backgroundImage='url("'+j.preview+'")';v.poster=j.preview;}}).catch(()=>{});
+    v.src=await hrefOf(PLAY);
     v.addEventListener('loadedmetadata',ready,{once:true});
     setTimeout(()=>{if(v.readyState<1)ready();},6000);
   }catch(e){fail('Видео сейчас не открывается');}
@@ -291,6 +316,7 @@ ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;goFull();
 v.addEventListener('ended',()=>{leaveFull();$('after').hidden=false;});
 $('again').onclick=()=>{v.currentTime=0;goFull();v.play();$('after').hidden=true;};
 $('keep').addEventListener('click',keep);
+$('keepmenu').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;$('keepmenu').hidden=true;saveOpt(OPTS[+b.dataset.i]);});
 window.addEventListener('hashchange',()=>location.reload());
 load();
 
