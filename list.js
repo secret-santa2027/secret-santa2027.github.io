@@ -1,6 +1,7 @@
 // Тайный Санта 2027 – список видео. Ключ – отпечаток адреса, s – Full HD, d – 4K (папка, путь, размер), v – код отдельной ссылки, h – герой
-window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug"];
+window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug","https://disk.yandex.ru/d/jEC2z2tHYjkNWQ"];
 window.LIST={
   '088af574afa05e23':{h:'D',v:'ogTbr9GybYxmyg'},
-  '1ffbd96f9c413b09':{h:'D',s:[0,'/СПБ 39 Валерия_1080р.mp4',65993661],d:[0,'/СПБ 39 Валерия_4к.mp4',200562806]}
+  '1ffbd96f9c413b09':{h:'D',s:[0,'/СПБ 39 Валерия_1080р.mp4',65993661],d:[0,'/СПБ 39 Валерия_4к.mp4',200562806]},
+  '0b60da841e2ff3c3':{h:'D',s:[1,'/СПБ Игорь_1080.mp4',71623653],d:[1,'/СПБ 36 Игорь_4к.mp4',221708127]}
 };
