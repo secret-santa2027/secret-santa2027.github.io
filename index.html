@@ -84,17 +84,17 @@ body.t-lights .kicker{color:#f1c8ff!important}
 .garland .bulb:before{content:"";position:absolute;left:4px;top:-5px;width:6px;height:6px;border-radius:2px;background:#5a4a2a}
 @keyframes blink{50%{opacity:.35;filter:none}}
 @media (prefers-reduced-motion: reduce){.aurora,.garland .bulb{animation:none}}
-/* ---- кнопка «Сохранить на память» ---- */
-.keep{position:relative;overflow:hidden;margin-top:16px;border:0;border-radius:999px;padding:13px 26px 13px 22px;cursor:pointer;
-  font:700 16px "Segoe UI",system-ui,sans-serif;color:#3a2600;letter-spacing:.01em;display:inline-flex;align-items:center;gap:10px;
-  background:linear-gradient(135deg,#ffe9a8 0%,#f3c24f 45%,#e0a32b 100%);box-shadow:0 8px 24px #0006,inset 0 1px 0 #fff8;-webkit-tap-highlight-color:transparent}
+/* ---- кнопка «Сохранить на память» (небольшая) ---- */
+.keep{position:relative;overflow:hidden;margin-top:14px;border:0;border-radius:999px;padding:8px 16px 8px 13px;cursor:pointer;
+  font:600 14px "Segoe UI",system-ui,sans-serif;color:#3a2600;display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(135deg,#ffe9a8 0%,#f3c24f 50%,#e0a32b 100%);box-shadow:0 4px 14px #0005,inset 0 1px 0 #fff8;-webkit-tap-highlight-color:transparent}
 .keep[hidden]{display:none}
-.keep:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,#fff0,#fffa,#fff0);transform:skewX(-20deg);animation:shine 3.2s ease-in-out infinite}
-@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
-.keep .ico{font-size:20px;line-height:1}
-.keep small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:1px}
-.keep:disabled{cursor:default;filter:saturate(.7)}
-.keep .bar{position:absolute;left:0;bottom:0;height:3px;background:#7a4a00;width:0;transition:width .2s}
+.keep:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,#fff0,#fff9,#fff0);transform:skewX(-20deg);animation:shine 3.6s ease-in-out infinite}
+@keyframes shine{0%,65%{left:-60%}100%{left:130%}}
+.keep .ico{font-size:16px;line-height:1}
+.keep:disabled{cursor:default;filter:saturate(.75)}
+.keep .bar{position:absolute;left:0;bottom:0;height:2px;background:#7a4a00;width:0;transition:width .2s}
+.keephint{margin-top:6px;font-size:12px;color:#ffffffc0;text-align:center;min-height:1em}
 @media (prefers-reduced-motion: reduce){.keep:after{animation:none}}
 </style>
 </head>
@@ -113,7 +113,7 @@ body.t-lights .kicker{color:#f1c8ff!important}
     <video id="v" playsinline preload="metadata" controlslist="noplaybackrate" disablepictureinpicture></video>
     <button class="overlay" id="ov" aria-label="Смотреть поздравление"><div class="spin" id="spin"></div><span id="ovtxt">Загружаем поздравление…</span></button>
   </div>
-  <button class="keep" id="keep" hidden><span class="ico">🎁</span><span><span id="keeptxt">Сохранить на память</span><small id="keepsub">видео останется у тебя в телефоне</small></span><i class="bar" id="keepbar"></i></button>
+  <button class="keep" id="keep" hidden><span class="ico">🎁</span><span id="keeptxt">Сохранить на память</span><i class="bar" id="keepbar"></i></button><div class="keephint" id="keepsub"></div>
   <div class="after" id="after" hidden><button class="btn gold" id="again">↻ Посмотреть ещё раз</button></div>
   <div class="note" id="note"></div>
 </main>
@@ -169,29 +169,41 @@ function fit(){if(v.videoWidth&&v.videoHeight)$('card').style.setProperty('--ar'
 let HREF='';
 /* «Сохранить на память»: забираем файл целиком (Яндекс разрешает) и сохраняем с понятным именем;
    на iPhone – через «Поделиться», там есть «Сохранить видео» в Фото */
+let FILEOBJ=null;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const kb=()=>({btn:$('keep'),txt:$('keeptxt'),sub:$('keepsub'),bar:$('keepbar')});
+function keepDone(t,s){const {btn,txt,sub,bar}=kb();txt.textContent=t;sub.textContent=s;bar.style.width='100%';btn.disabled=false;
+  setTimeout(()=>{txt.textContent='Сохранить ещё раз';bar.style.width='0';},5000);}
+function saveBlob(){const u=URL.createObjectURL(FILEOBJ),a=document.createElement('a');a.href=u;a.download=FILEOBJ.name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+/* iPhone: «Поделиться» открывается только сразу после касания, поэтому сюда приходим вторым касанием */
+async function shareIOS(){
+  const {sub}=kb();
+  if(navigator.canShare&&navigator.canShare({files:[FILEOBJ]})){
+    try{await navigator.share({files:[FILEOBJ]});keepDone('Готово 💛','Если выбрал «Сохранить видео» – оно в «Фото»');}
+    catch(e){if(e&&e.name==='AbortError'){sub.textContent='Нажми ещё раз и выбери «Сохранить видео»';}
+      else{saveBlob();keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}}
+  }else{saveBlob();keepDone('Сохранено 💛','Ищи в приложении «Файлы» → «Загрузки»');}
+}
 async function keep(){
-  const btn=$('keep'),txt=$('keeptxt'),sub=$('keepsub'),bar=$('keepbar');
+  const {btn,txt,sub,bar}=kb();
   if(btn.disabled||!HREF)return;
-  const file='Поздравление Тайного Санты'+(name?' – '+name:'')+'.mp4';
-  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  btn.disabled=true;txt.textContent='Сохраняем…';sub.textContent='это займёт несколько секунд';
+  if(FILEOBJ&&IOS){shareIOS();return;}
+  if(FILEOBJ){saveBlob();keepDone('Сохранено 💛','Ищи в «Загрузках»');return;}
+  btn.disabled=true;txt.textContent='Скачиваем… 0 %';sub.textContent='';
   try{
     const r=await fetch(HREF);if(!r.ok)throw new Error('http '+r.status);
     const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
-      if(total){bar.style.width=Math.round(got/total*100)+'%';sub.textContent=Math.round(got/total*100)+' %';}}
-    const blob=new Blob(parts,{type:'video/mp4'});
-    if(iOS&&navigator.canShare){const f=new File([blob],file,{type:'video/mp4'});
-      if(navigator.canShare({files:[f]})){txt.textContent='Почти готово';sub.textContent='выбери «Сохранить видео»';
-        try{await navigator.share({files:[f],title:file});}catch(e){} done();return;}}
-    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=file;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),60000);
-    done();
-  }catch(e){ /* запасной путь – обычное скачивание по ссылке Яндекса */
-    location.href=HREF;txt.textContent='Сохранить на память';sub.textContent='если не скачалось – нажми ещё раз';btn.disabled=false;bar.style.width='0';
+      if(total){const pc=Math.round(got/total*100);bar.style.width=pc+'%';txt.textContent='Скачиваем… '+pc+' %';}}
+    FILEOBJ=new File(parts,'Поздравление Тайного Санты'+(name?' – '+name:'')+'.mp4',{type:'video/mp4'});
+  }catch(e){ /* запасной путь – обычное скачивание файла с Яндекс Диска */
+    btn.disabled=false;bar.style.width='0';txt.textContent='Сохранить на память';
+    sub.textContent=IOS?'Если появится вопрос – нажми «Загрузить»; файл будет в «Файлах»':'Если не скачалось – нажми ещё раз';
+    location.href=HREF;return;
   }
-  function done(){txt.textContent='Сохранено 💛';sub.textContent='ищи в загрузках или в галерее';bar.style.width='100%';
-    setTimeout(()=>{btn.disabled=false;txt.textContent='Сохранить ещё раз';sub.textContent='видео останется у тебя в телефоне';bar.style.width='0';},4000);}
+  if(IOS){btn.disabled=false;bar.style.width='100%';txt.textContent='Сохранить видео';sub.textContent='Видео готово – нажми ещё раз, чтобы сохранить';return;}
+  saveBlob();keepDone('Сохранено 💛','Ищи в «Загрузках»');
 }
 function ready(){fit();if(HREF)$('keep').hidden=false;$('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
   if(!document.querySelector('.play')){const p=document.createElement('div');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#123067"/></svg>';ov.insertBefore(p,$('ovtxt'));}}
