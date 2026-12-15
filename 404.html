@@ -96,6 +96,44 @@ body.t-lights .kicker{color:#f1c8ff!important}
 .keep .bar{position:absolute;left:0;bottom:0;height:2px;background:#7a4a00;width:0;transition:width .2s}
 .keephint{margin-top:6px;font-size:12px;color:#ffffffc0;text-align:center;min-height:1em}
 @media (prefers-reduced-motion: reduce){.keep:after{animation:none}}
+/* ---- планшеты и большие экраны ---- */
+@media (min-width:700px){
+  main{max-width:min(92vw,980px);padding-top:calc(28px + env(safe-area-inset-top))}
+  .kicker{font-size:14px;margin-bottom:10px}
+  h1{font-size:clamp(40px,5.2vw,58px)}
+  .from{font-size:19px;margin:14px 0 22px}
+  .card{max-width:min(100%,calc((100svh - 330px) * var(--ar)));border-radius:28px;border-width:4px}
+  .play{width:120px;height:120px}.play svg{width:52px;height:52px}
+  .overlay span{font-size:21px}
+  .keep{font-size:16px;padding:10px 20px 10px 16px;margin-top:20px}.keep .ico{font-size:19px}
+  .keephint{font-size:14px}
+  .btn{font-size:17px;padding:12px 22px}
+  footer{font-size:13px}
+  .drift{height:120px}
+}
+/* планшет горизонтально: экран низкий, видео упирается в высоту */
+@media (min-width:900px) and (orientation:landscape){
+  .card{max-width:min(100%,calc((100svh - 380px) * var(--ar)))}
+  h1{font-size:clamp(36px,4vw,52px)}
+}
+/* телефон горизонтально: всё в одну строку сверху, видео на всю высоту */
+@media (max-height:500px) and (orientation:landscape){
+  main{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;max-width:none}
+  .kicker{display:none}
+  h1{font-size:22px}h1 b{display:inline;font-size:1em;margin:0 0 0 .25em}
+  .from{margin:2px 0 8px;font-size:13px;min-height:0}
+  .card{max-width:min(100%,calc((100svh - 135px) * var(--ar)));border-radius:16px;border-width:2px}
+  .play{width:64px;height:64px}.play svg{width:28px;height:28px}
+  .keep{margin-top:8px;padding:6px 14px 6px 11px;font-size:13px}
+  .keephint{margin-top:2px}
+  footer,.drift,.trees{display:none!important}
+}
+.keephint:empty{display:none}
+.drift{width:100%}
+body.t-lights main{padding-top:calc(62px + env(safe-area-inset-top))}
+@media (max-height:500px) and (orientation:landscape){body.t-lights main{padding-top:calc(40px + env(safe-area-inset-top))}}
+@media (min-width:900px) and (orientation:landscape){body.t-lights .card{max-width:min(100%,calc((100svh - 420px) * var(--ar)))}}
+@media (max-height:500px) and (orientation:landscape){body.t-lights .card{max-width:min(100%,calc((100svh - 165px) * var(--ar)))}}
 </style>
 </head>
 <body>
@@ -134,7 +172,7 @@ const THEMES=['night','aurora','velvet','forest','gold','lights'];
   document.body.classList.add('t-'+t);
   const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content={night:'#071530',aurora:'#020a1a',velvet:'#7a0f1a',forest:'#04140d',gold:'#0c1230',lights:'#14061f'}[t];
   if(t==='lights'){const g=document.querySelector('.garland'),cols=['#ff4d6d','#ffd23f','#3ddc97','#4cc9f0','#c77dff'];
-    for(let i=0;i<14;i++){const b=document.createElement('i');b.className='bulb';const x=i/13;
+    const NB=Math.max(14,Math.round(innerWidth/60));for(let i=0;i<NB;i++){const b=document.createElement('i');b.className='bulb';const x=i/(NB-1);
       b.style.left=(x*100)+'%';b.style.top=(8+Math.abs(Math.sin(x*Math.PI*4))*26)+'px';const c=cols[i%cols.length];
       b.style.background=c;b.style.boxShadow='0 0 14px 4px '+c+'aa';b.style.animationDelay=(i%5*0.45)+'s';g.appendChild(b);}}
   if(t==='gold'){const g=document.querySelector('.confetti');let h='';
