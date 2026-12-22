@@ -1,5 +1,5 @@
 // Тайный Санта 2027 – список видео. Ключ – отпечаток адреса, s – Full HD, d – 4K (папка, путь, размер), v – код отдельной ссылки, h – герой
-window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug","https://disk.yandex.ru/d/jEC2z2tHYjkNWQ","https://disk.yandex.ru/d/IkIiFohLquTkeg","https://disk.yandex.ru/d/af7WaoO9HcSsAg","https://disk.yandex.ru/d/1zLFsQb6Nwb8Ww","https://disk.yandex.ru/d/GOk4pmR1ItFzsA","https://disk.yandex.ru/d/2cQXH-YaSElIFw","https://disk.yandex.ru/d/8Vf9wxAr0EJcmA","https://disk.yandex.ru/d/lwbueNibaGf2nA"];
+window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug","https://disk.yandex.ru/d/jEC2z2tHYjkNWQ","https://disk.yandex.ru/d/IkIiFohLquTkeg","https://disk.yandex.ru/d/af7WaoO9HcSsAg","https://disk.yandex.ru/d/1zLFsQb6Nwb8Ww","https://disk.yandex.ru/d/GOk4pmR1ItFzsA","https://disk.yandex.ru/d/2cQXH-YaSElIFw","https://disk.yandex.ru/d/8Vf9wxAr0EJcmA","https://disk.yandex.ru/d/lwbueNibaGf2nA","https://disk.yandex.ru/d/zaiqY2hIiQgZ8w"];
 window.LIST={
   '088af574afa05e23':{h:'D',s:[2,'/ВКК 31 Ксения_1080р.mp4',89230714],d:[2,'/ВКК 31 Ксения_4к.mp4',276662760]},
   '1ffbd96f9c413b09':{h:'D',s:[0,'/СПБ 39 Валерия_1080р.mp4',65993661],d:[0,'/СПБ 39 Валерия_4к.mp4',200562806]},
@@ -9,5 +9,14 @@ window.LIST={
   '69b086c0daad5ea2':{h:'D',s:[5,'/ДЖ Андрей 1080р.mp4',72287100],d:[5,'/ДЖ Андрей 4к.mp4',222276982]},
   'e8a54769b9edf53b':{h:'D',s:[6,'/ДЖ Елена 1080р.mp4',58709304],d:[6,'/ДЖ Елена 4к.mp4',180494347]},
   '73eb8844de230fcf':{h:'D',s:[7,'/ДЖ Татьяна 1080р.mp4',77025287],d:[7,'/ДЖ Татьяна 4к.mp4',240809909]},
-  '0d474f7803f08e51':{h:'D',s:[8,'/ДЖ Юлия 1080р.mp4',53075349],d:[8,'/ДЖ Юлия 4к.mp4',163922102]}
+  '0d474f7803f08e51':{h:'D',s:[8,'/ДЖ Юлия 1080р.mp4',53075349],d:[8,'/ДЖ Юлия 4к.mp4',163922102]},
+  '9111936d57641dbc':{h:'S',s:[9,'/Ангелина Ф/02 Ангелина 1080р.mp4',45443837],d:[9,'/Ангелина Ф/02 Ангелина 4к.mp4',141293833]},
+  '9046d81c55a8c7ff':{h:'S',s:[9,'/Даниил В/33 Даниил 1080р.mp4',54559877],d:[9,'/Даниил В/33 Даниил 4к.mp4',171094734]},
+  '407c8c704b222305':{h:'S',s:[9,'/Дарья Е/18 Дарья 1080р.mp4',44774711],d:[9,'/Дарья Е/18 Дарья 4к.mp4',138678988]},
+  'dfb9df0a4fdcae75':{h:'S',s:[9,'/Елена К/10 Елена 1080р.mp4',49312453],d:[9,'/Елена К/10 Елена 4к.mp4',151414712]},
+  'efe858d49d786351':{h:'S',s:[9,'/Илья С/23 Илья 1080р.mp4',41084589],d:[9,'/Илья С/23 Илья 4к.mp4',128002431]},
+  '183f525170337e63':{h:'S',s:[9,'/Маргарита С/06 Маргарита 1080р.mp4',53567748],d:[9,'/Маргарита С/06 Маргарита 4к.mp4',166661572]},
+  'ead3fd3dffeb1f5c':{h:'S',s:[9,'/Наталья П/26 Наталья 1080р.mp4',43024464],d:[9,'/Наталья П/26 Наталья 4к.mp4',134878362]},
+  '7c3420d0ee771910':{h:'S',s:[9,'/Полина Ж/29 Полина 1080р.mp4',43240216],d:[9,'/Полина Ж/29 Полина 4к.mp4',135415564]},
+  '6fd88c6bbfce4b6b':{h:'S',s:[9,'/Роман С/34 Роман 1080р.mp4',53166027],d:[9,'/Роман С/34 Роман 4к.mp4',165250942]}
 };
