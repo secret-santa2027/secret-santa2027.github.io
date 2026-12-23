@@ -1,5 +1,5 @@
 // Тайный Санта 2027 – список видео. Ключ – отпечаток адреса, s – Full HD, d – 4K (папка, путь, размер), v – код отдельной ссылки, h – герой
-window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug","https://disk.yandex.ru/d/jEC2z2tHYjkNWQ","https://disk.yandex.ru/d/IkIiFohLquTkeg","https://disk.yandex.ru/d/af7WaoO9HcSsAg","https://disk.yandex.ru/d/1zLFsQb6Nwb8Ww","https://disk.yandex.ru/d/GOk4pmR1ItFzsA","https://disk.yandex.ru/d/2cQXH-YaSElIFw","https://disk.yandex.ru/d/8Vf9wxAr0EJcmA","https://disk.yandex.ru/d/lwbueNibaGf2nA","https://disk.yandex.ru/d/zaiqY2hIiQgZ8w","https://disk.yandex.ru/d/gaY51YjQGR_MEQ","https://disk.yandex.ru/d/jQkclnpPGZzlPQ"];
+window.FOLDERS=["https://disk.yandex.ru/d/efOd-7J7W_piug","https://disk.yandex.ru/d/jEC2z2tHYjkNWQ","https://disk.yandex.ru/d/IkIiFohLquTkeg","https://disk.yandex.ru/d/af7WaoO9HcSsAg","https://disk.yandex.ru/d/1zLFsQb6Nwb8Ww","https://disk.yandex.ru/d/GOk4pmR1ItFzsA","https://disk.yandex.ru/d/2cQXH-YaSElIFw","https://disk.yandex.ru/d/8Vf9wxAr0EJcmA","https://disk.yandex.ru/d/lwbueNibaGf2nA","https://disk.yandex.ru/d/zaiqY2hIiQgZ8w","https://disk.yandex.ru/d/gaY51YjQGR_MEQ","https://disk.yandex.ru/d/jQkclnpPGZzlPQ","https://disk.yandex.ru/d/l0SIsl-bRfSUNQ"];
 window.LIST={
   '088af574afa05e23':{h:'D',s:[2,'/ВКК 31 Ксения_1080р.mp4',89230714],d:[2,'/ВКК 31 Ксения_4к.mp4',276662760]},
   '1ffbd96f9c413b09':{h:'D',s:[0,'/СПБ 39 Валерия_1080р.mp4',65993661],d:[0,'/СПБ 39 Валерия_4к.mp4',200562806]},
@@ -36,5 +36,17 @@ window.LIST={
   'aa9930aad5689f7d':{h:'E',s:[11,'/Полина Л/41 Полина 1080р.mp4',90196071],d:[11,'/Полина Л/41 Полина 4к.mp4',281977670]},
   '6163c5cab9df3c44':{h:'E',s:[11,'/Светлана С/13 Светлана 1080р.mp4',86846208],d:[11,'/Светлана С/13 Светлана 4к.mp4',266142608]},
   '0a9977b887ac05f6':{h:'E',s:[11,'/София Д/19 София 1080р.mp4',93906174],d:[11,'/София Д/19 София 4к.mp4',294423822]},
-  'a229dd7f2c5166e4':{h:'E',s:[11,'/Софья Г/22 Софья 1080р.mp4',64049692],d:[11,'/Софья Г/22 Софья 4к.mp4',199472069]}
+  'a229dd7f2c5166e4':{h:'E',s:[11,'/Софья Г/22 Софья 1080р.mp4',64049692],d:[11,'/Софья Г/22 Софья 4к.mp4',199472069]},
+  '71bf216d7254555f':{h:'V',s:[12,'/Алексей Г/42 Алексей 1080р.mp4',108708125],d:[12,'/Алексей Г/42 Алексей 4к.mp4',340602725]},
+  'c5bd064289f6eede':{h:'V',s:[12,'/Алексей Л/21 Алексей 1080р.mp4',56643704],d:[12,'/Алексей Л/21 Алексей 4к.mp4',178383121]},
+  '1c5471f572c7b946':{h:'V',s:[12,'/Алла Р/4 Алла 1080р.mp4',74034699],d:[12,'/Алла Р/4 Алла 4к.mp4',232264612]},
+  '4baeef4619447f81':{h:'V',s:[12,'/Андрей Ж/32 Андрей 1080р.mp4',77570623],d:[12,'/Андрей Ж/32 Андрей 4к.mp4',240953497]},
+  '009ce22acef52951':{h:'V',s:[12,'/Вера П/8 Вера 1080р.mp4',55450234],d:[12,'/Вера П/8 Вера 4к.mp4',174752899]},
+  'a0139ac9be73c137':{h:'V',s:[12,'/Данил С/27 Даниил 1080р.mp4',57249180],d:[12,'/Данил С/27 Даниил 4к.mp4',180721216]},
+  'ffa10c60aaf2cf54':{h:'V',s:[12,'/Дмитрий Ш/25 Дмитрий 1080р.mp4',86798071],d:[12,'/Дмитрий Ш/25 Дмитрий 4к.mp4',272904823]},
+  'f43409d0516775d2':{h:'V',s:[12,'/Елена А/5 Елена 1080р.mp4',66272586],d:[12,'/Елена А/5 Елена 4к.mp4',208585062]},
+  '2cc052897aa2d192':{h:'V',s:[12,'/Елена Г/1 Елена 1080р.mp4',60177019],d:[12,'/Елена Г/1 Елена 4к.mp4',188006449]},
+  'e7f5561a46338ade':{h:'V',s:[12,'/Ирина Б/12 Ирина 1080р.mp4',60125363],d:[12,'/Ирина Б/12 Ирина 4к.mp4',188145315]},
+  'f9fe69eb96b30d6d':{h:'V',s:[12,'/Максим П/35 Максим 1080р.mp4',60767310],d:[12,'/Максим П/35 Максим 4к.mp4',192140867]},
+  '10e9b3e4c57b1fdf':{h:'V',s:[12,'/Никита С/20 Никита 1080р.mp4',72385424],d:[12,'/Никита С/20 Никита 4к.mp4',225903829]}
 };
