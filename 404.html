@@ -213,7 +213,7 @@ function leaveFull(){
     else if(v.webkitDisplayingFullscreen&&v.webkitExitFullscreen)v.webkitExitFullscreen();}catch(e){}
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock();}catch(e){}});
-let name='', hero='', pub='', PLAY=null, OPTS=[], CUR=null;
+let name='', hero='', pub='', PLAY=null, OPTS=[], CUR=null, FAILED=false, TRIES=0, READY=false;
 const API='https://cloud-api.yandex.net/v1/disk/public/resources';
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
 async function finger(s){
@@ -222,10 +222,19 @@ async function finger(s){
 }
 /* источник видео: {pk: публичная ссылка (файл или папка), path: путь в папке, size} */
 const qs=r=>'public_key='+encodeURIComponent(r.pk)+(r.path?'&path='+encodeURIComponent(r.path):'');
-async function hrefOf(r){
-  if(r.href)return r.href;
-  const x=await fetch(API+'/download?'+qs(r),{referrerPolicy:'no-referrer'});if(!x.ok)throw new Error('api '+x.status);
-  const j=await x.json();if(!j.href)throw new Error('no href');r.href=j.href;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+/* Яндекс при наплыве отвечает 429 – ждём и пробуем снова, а не сдаёмся с первого раза */
+const WAITS=[1000,2000,3000,5000,7000,9000,12000];
+async function ask(u){
+  for(let i=0;;i++){let st=0;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
+    try{const x=await fetch(u,{referrerPolicy:'no-referrer',signal:ac.signal});st=x.status;if(x.ok)return await x.json();}catch(e){}finally{clearTimeout(tm);}
+    if(i>=WAITS.length||(st>=400&&st<500&&st!==429&&st!==408))throw new Error('api '+st);
+    if(i===1&&!v.getAttribute('src'))$('ovtxt').textContent='Ещё немного, поздравление уже едет…';
+    await pause(WAITS[i]*(0.7+Math.random()*0.6));}
+}
+function hrefOf(r){if(r.href)return Promise.resolve(r.href);if(!r.busy)r.busy=getHref(r).finally(()=>{r.busy=null;});return r.busy;}
+async function getHref(r){
+  const j=await ask(API+'/download?'+qs(r));if(!j.href)throw new Error('no href');r.href=j.href;
   if(!r.size){try{r.size=+new URL(j.href).searchParams.get('fsize')||0;}catch(e){}}
   return r.href;
 }
@@ -233,7 +242,8 @@ async function hrefOf(r){
 const BIGSCREEN=(()=>{const q=new URLSearchParams(location.search).get('q');if(q==='4k')return true;if(q==='1080')return false;
   return !matchMedia('(pointer:coarse)').matches&&Math.max(screen.width,screen.height)>=1280;})();
 function fail(msg,soft){$('spin').hidden=true;$('ovtxt').textContent=msg;ov.style.cursor='default';ov.disabled=true;
-  if(PLAY&&!soft)$('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}
+  if(PLAY&&!soft){$('ovtxt').textContent=msg+'. Нажми, чтобы попробовать ещё раз';ov.style.cursor='pointer';ov.disabled=false;FAILED=true;
+    $('note').innerHTML='Не получается? <a href="'+pub+'" rel="noopener noreferrer">Открыть видео на Яндекс Диске</a>';}}
 function fit(){if(v.videoWidth&&v.videoHeight)$('card').style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));}
 const MB=b=>b?Math.round(b/1048576)+' МБ':'';
 /* «Сохранить на память»: маленький файл забираем целиком и сохраняем с понятным именем
@@ -290,9 +300,9 @@ function keep(){
   saveOpt(OPTS[0]);
 }
 const INAPP=IOS&&(/YaBrowser|YaApp|CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Telegram|VKClient|Line\//.test(navigator.userAgent)||!/Safari\//.test(navigator.userAgent));
-function ready(){fit();if(PLAY){$('keep').hidden=false;if(INAPP&&!$('keepsub').textContent)$('keepsub').textContent='Чтобы сохранить видео в «Фото», лучше открыть эту страницу в Safari';
+function ready(){fit();READY=true;FAILED=false;$('note').textContent='';if(PLAY){$('keep').hidden=false;if(INAPP&&!$('keepsub').textContent)$('keepsub').textContent='Чтобы сохранить видео в «Фото», лучше открыть эту страницу в Safari';
     $('keepmenu').innerHTML=OPTS.length>1?OPTS.map((o,i)=>'<button data-i="'+i+'">'+o.t+'<small>'+MB(o.r.size)+'</small></button>').join(''):'';
-    OPTS.forEach(o=>hrefOf(o.r).then(()=>{if(OPTS.length>1)$('keepmenu').querySelectorAll('button')[OPTS.indexOf(o)].querySelector('small').textContent=MB(o.r.size);}).catch(()=>{}));}
+  }
   $('spin').hidden=true;$('ovtxt').textContent='Смотреть поздравление';
   if(!document.querySelector('.play')){const p=document.createElement('div');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#123067"/></svg>';ov.insertBefore(p,$('ovtxt'));}}
 function greet(){
@@ -301,7 +311,7 @@ function greet(){
 }
 function useEntry(e){
   if(e.s||e.d){const F=window.FOLDERS||[],mk=a=>a?{pk:F[a[0]],path:a[1],size:a[2]||0}:null,s=mk(e.s),d=mk(e.d);
-    PLAY=BIGSCREEN?(d||s):(s||d);OPTS=[s&&{t:'Full HD',r:s},d&&{t:'4K',r:d}].filter(Boolean);pub=PLAY.pk;}
+    PLAY=BIGSCREEN?(d||s):(s||d);OPTS=[s&&{t:'Full HD',r:s},d&&{t:'4K',r:d}].filter(Boolean);pub=PLAY.pk+(PLAY.path?PLAY.path.split('/').map(encodeURIComponent).join('/'):'');}
   else if(e.v){PLAY={pk:'https://disk.yandex.ru/i/'+e.v};OPTS=[{t:'',r:PLAY}];pub=PLAY.pk;}
   hero=e.h||hero;
 }
@@ -327,16 +337,30 @@ async function load(){
   greet();
   if(st==='wait'){fail('Поздравление ещё в пути 🎁 Загляни чуть позже!',true);return;}
   if(st==='none'){fail('Наведи камеру на QR-код с подарка – там тебя ждёт поздравление',true);return;}
-  try{
-    fetch(API+'?'+qs(PLAY)+'&fields=preview&preview_size=XL',{referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null)
-      .then(j=>{if(j&&j.preview&&!v.currentTime){$('card').style.backgroundImage='url("'+j.preview+'")';v.poster=j.preview;}}).catch(()=>{});
-    v.src=await hrefOf(PLAY);
-    v.addEventListener('loadedmetadata',ready,{once:true});
-    setTimeout(()=>{if(v.readyState<1)ready();},6000);
-  }catch(e){fail('Видео сейчас не открывается');}
+  start();
 }
-v.addEventListener('error',()=>{if(v.getAttribute('src'))fail('Видео сейчас не открывается');});
-ov.addEventListener('click',()=>{if(ov.disabled)return;v.controls=true;goFull();v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
+/* запасной источник: не идёт 4K – берём Full HD */
+function lower(){const s=OPTS.find(o=>o.t==='Full HD');if(!s||PLAY===s.r)return false;PLAY=s.r;return true;}
+let RUN=0;
+async function start(at,play){
+  const run=++RUN;
+  try{
+    const u=await hrefOf(PLAY);if(run!==RUN)return;
+    v.src=u;
+    v.addEventListener('loadedmetadata',()=>{if(run!==RUN)return;if(at)v.currentTime=at;if(play)v.play().catch(()=>{ov.hidden=false;});ready();},{once:true});
+    setTimeout(()=>{if(run===RUN&&v.readyState<1&&!FAILED)ready();},6000);
+    setTimeout(()=>{if(run===RUN&&v.readyState<1&&!FAILED&&lower())start(at,play||ov.hidden);},12000);
+  }catch(e){if(run===RUN)fail('Видео сейчас не открывается');}
+}
+/* видео оборвалось: новая ссылка, потом Full HD, и только потом сообщение */
+v.addEventListener('error',()=>{if(!v.getAttribute('src'))return;const at=v.currentTime||0,pl=ov.hidden;PLAY.href='';
+  if(TRIES++<3){if(TRIES>1)lower();const run=RUN;setTimeout(()=>{if(run===RUN)start(at,pl);},700*TRIES);}else{ov.hidden=false;leaveFull();fail('Видео сейчас не открывается');}});
+let SLOW=0;
+v.addEventListener('waiting',()=>{clearTimeout(SLOW);SLOW=setTimeout(()=>{if(!v.paused&&v.readyState<3&&lower())start(v.currentTime,true);},6000);});
+v.addEventListener('playing',()=>clearTimeout(SLOW));
+ov.addEventListener('click',()=>{if(ov.disabled)return;
+  if(FAILED){FAILED=false;TRIES=0;PLAY.href='';ov.disabled=true;$('spin').hidden=false;$('note').textContent='';$('ovtxt').textContent='Загружаем поздравление…';const p=document.querySelector('.play');if(p)p.remove();setTimeout(()=>{ov.disabled=false;},400);start();return;}
+  if(!READY)return;v.controls=true;goFull();v.play().then(()=>{ov.hidden=true;$('after').hidden=true;}).catch(()=>{ov.hidden=true;});});
 v.addEventListener('ended',()=>{leaveFull();$('after').hidden=false;});
 $('again').onclick=()=>{v.currentTime=0;goFull();v.play();$('after').hidden=true;};
 $('keep').addEventListener('click',keep);
